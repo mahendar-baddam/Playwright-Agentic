@@ -1,0 +1,62 @@
+{
+  "name": "playwright-agentic-framework",
+  "version": "1.0.0",
+  "description": "Production-ready AI-powered Playwright Agentic Testing Framework with self-healing, auto-generation, Web & API testing",
+  "author": "MBaddam",
+  "license": "MIT",
+  "keywords": [
+    "playwright",
+    "agentic",
+    "ai-testing",
+    "self-healing",
+    "test-automation",
+    "api-testing",
+    "web-testing",
+    "codegen"
+  ],
+  "scripts": {
+    "test": "npx playwright test",
+    "test:web": "npx playwright test --project=web-chromium --project=web-firefox --project=web-webkit",
+    "test:api": "npx playwright test --project=api",
+    "test:headed": "npx playwright test --headed",
+    "test:debug": "npx playwright test --debug",
+    "test:ui": "npx playwright test --ui",
+    "test:trace": "npx playwright test --trace on",
+    "report": "npx playwright show-report reports/html",
+    "report:generate": "ts-node src/reporting/report-aggregator.ts",
+    "agent:plan": "ts-node src/cli/agent-cli.ts plan",
+    "agent:generate": "ts-node src/cli/agent-cli.ts generate",
+    "agent:heal": "ts-node src/cli/agent-cli.ts heal",
+    "agent:run": "ts-node src/cli/agent-cli.ts run",
+    "lint": "eslint src/ tests/ --ext .ts",
+    "lint:fix": "eslint src/ tests/ --ext .ts --fix",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\"",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf test-results reports playwright-report",
+    "init-agents": "npx playwright init-agents --loop=vscode"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.52.0",
+    "openai": "^4.73.0",
+    "ajv": "^8.17.0",
+    "ajv-formats": "^3.0.1",
+    "dotenv": "^16.4.0",
+    "winston": "^3.17.0",
+    "chalk": "^4.1.2",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/uuid": "^10.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.16.0",
+    "@typescript-eslint/parser": "^8.16.0",
+    "eslint": "^9.15.0",
+    "eslint-config-prettier": "^9.1.0",
+    "prettier": "^3.4.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

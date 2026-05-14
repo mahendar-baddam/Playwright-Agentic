@@ -1,0 +1,145 @@
+name: Playwright Agentic Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run nightly at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Test project to run'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - web-chromium
+          - web-firefox
+          - web-webkit
+          - api
+
+env:
+  CI: true
+  NODE_VERSION: '20'
+
+jobs:
+  # ─── Lint & Type Check ───────────────────────────────────────
+  quality-gate:
+    name: Quality Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+
+  # ─── Web Tests ───────────────────────────────────────────────
+  web-tests:
+    name: Web Tests (${{ matrix.browser }})
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run Web Tests
+        run: npx playwright test --project=web-${{ matrix.browser }}
+        env:
+          BASE_URL: ${{ vars.BASE_URL || 'https://demo.playwright.dev/todomvc' }}
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: web-report-${{ matrix.browser }}
+          path: |
+            reports/
+            test-results/
+          retention-days: 30
+
+  # ─── API Tests ───────────────────────────────────────────────
+  api-tests:
+    name: API Tests
+    needs: quality-gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Run API Tests
+        run: npx playwright test --project=api
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'https://jsonplaceholder.typicode.com' }}
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: api-report
+          path: |
+            reports/
+            test-results/
+          retention-days: 30
+
+  # ─── Aggregated Report ──────────────────────────────────────
+  report:
+    name: Publish Report
+    needs: [web-tests, api-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-reports
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Merge Reports
+        run: npx playwright merge-reports --reporter html ./all-reports
+
+      - name: Deploy Report to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./playwright-report
+          destination_dir: report
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: merged-playwright-report
+          path: playwright-report/
+          retention-days: 30

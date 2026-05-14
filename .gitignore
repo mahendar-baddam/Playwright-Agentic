@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+dist/
+
+# Test Results
+test-results/
+playwright-report/
+reports/
+blob-report/
+
+# Logs
+logs/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Coverage
+coverage/
+
+# Temp
+tmp/
+temp/
+*.tmp
